@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/errors';
 import { InvoiceService } from '../invoices/invoice.service';
@@ -62,7 +63,7 @@ export class PaymentService {
     if (!booking || !booking.payment) throw new AppError('Booking or payment missing', 404);
 
     const updatedBooking = await prisma.$transaction(
-      async (tx) => {
+      async (tx: Prisma.TransactionClient) => {
         await tx.payment.update({
           where: { id: booking.payment!.id },
           data: {

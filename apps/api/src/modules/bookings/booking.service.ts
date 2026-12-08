@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/errors';
 
@@ -30,7 +31,7 @@ export class BookingService {
 
     // Double-Booking Concurrency Lock Transaction
     return prisma.$transaction(
-      async (tx) => {
+      async (tx: Prisma.TransactionClient) => {
       // Check for idempotency key if provided
       if (data.idempotencyKey) {
         const existingKey = await tx.booking.findUnique({
@@ -169,7 +170,7 @@ export class BookingService {
     const eligibleForRefund = hoursNotice >= (tenant?.cancelPolicyHours || 24);
 
     return prisma.$transaction(
-      async (tx) => {
+      async (tx: Prisma.TransactionClient) => {
       const updatedBooking = await tx.booking.update({
         where: { id: bookingId },
         data: { status: 'CANCELLED' },

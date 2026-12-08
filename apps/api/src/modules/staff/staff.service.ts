@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/errors';
@@ -50,7 +51,7 @@ export class StaffService {
     const passwordHash = await bcrypt.hash(data.password, 10);
 
     const result = await prisma.$transaction(
-      async (tx) => {
+      async (tx: Prisma.TransactionClient) => {
         const user = await tx.user.create({
           data: {
             tenantId,

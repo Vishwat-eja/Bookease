@@ -1,3 +1,4 @@
+import { Booking, Prisma, TimeOff, WorkingHours } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/errors';
 
@@ -29,7 +30,15 @@ export class AvailabilityService {
     const totalMinutes = service.durationMinutes + service.bufferMinutes;
 
     // Fetch qualifying staff
-    let staffMembers = [];
+    let staffMembers: Array<
+      Prisma.StaffGetPayload<{
+        include: {
+          user: { select: { firstName: true; lastName: true } };
+          workingHours: true;
+          timeOff: true;
+        };
+      }>
+    > = [];
     if (params.staffId && params.staffId !== 'any') {
       const singleStaff = await prisma.staff.findFirst({
         where: { id: params.staffId, tenantId: tenant.id, isActive: true },
@@ -64,10 +73,10 @@ export class AvailabilityService {
     const slotMap = new Map<string, AvailableSlot>();
 
     for (const staff of staffMembers) {
-      const wh = staff.workingHours.find((w) => w.dayOfWeek === dayOfWeek);
+      const wh = staff.workingHours.find((w: WorkingHours) => w.dayOfWeek === dayOfWeek);
       if (!wh || wh.isOff) continue;
 
-      const isTimeOff = staff.timeOff.some((to) => {
+      const isTimeOff = staff.timeOff.some((to: TimeOff) => {
         return targetDate >= to.startDate && targetDate <= to.endDate;
       });
       if (isTimeOff) continue;
@@ -95,7 +104,7 @@ export class AvailabilityService {
         const slotEnd = new Date(cursor.getTime() + totalMinutes * 60000);
 
         if (slotEnd <= shiftEnd) {
-          const overlaps = existingBookings.some((booking) => {
+          const overlaps = existingBookings.some((booking: Booking) => {
             return booking.startTime < slotEnd && booking.endTime > cursor;
           });
           const isFree = !overlaps;

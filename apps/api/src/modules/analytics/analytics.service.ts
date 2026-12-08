@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 
 export class AnalyticsService {
@@ -26,7 +27,12 @@ export class AnalyticsService {
       take: 5,
     });
 
-    const topServices = services.map((s) => ({
+    const topServices = services.map(
+      (
+        s: Prisma.ServiceGetPayload<{
+          include: { _count: { select: { bookings: true } } };
+        }>
+      ) => ({
       id: s.id,
       name: s.name,
       price: s.price,
@@ -42,7 +48,9 @@ export class AnalyticsService {
     });
 
     const totalUniqueCustomers = customerBookings.length;
-    const repeatCustomersCount = customerBookings.filter((c) => c._count.id > 1).length;
+    const repeatCustomersCount = customerBookings.filter(
+      (c: { customerId: string; _count: { id: number } }) => c._count.id > 1
+    ).length;
     const repeatCustomerRate = totalUniqueCustomers > 0 ? (repeatCustomersCount / totalUniqueCustomers) * 100 : 0;
 
     return {
